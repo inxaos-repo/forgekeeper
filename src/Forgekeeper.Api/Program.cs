@@ -107,6 +107,8 @@ builder.Services.AddHostedService<PluginUpdateWorker>();
 builder.Services.AddHostedService<ThumbnailWorker>();
 builder.Services.AddHostedService<ScannerWorker>();
 builder.Services.AddHostedService<ImportWorker>();
+builder.Services.AddSingleton<Forgekeeper.Api.BackgroundServices.MetricsSnapshotService>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<Forgekeeper.Api.BackgroundServices.MetricsSnapshotService>());
 builder.Services.AddSingleton<HashWorker>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<HashWorker>());
 builder.Services.AddSingleton<PluginHostService>();
@@ -162,25 +164,13 @@ app.MapGet("/version", () => Results.Ok(new
 })).WithTags("System").WithName("GetVersion");
 
 // Prometheus metrics endpoint
-app.MapGet("/metrics", async (IServiceProvider services, PluginHostService pluginHost, HashWorker hashWorker, CancellationToken ct) =>
+app.MapGet("/metrics", (PluginHostService pluginHost, HashWorker hashWorker, Forgekeeper.Api.BackgroundServices.MetricsSnapshotService metricsCache) =>
 {
-    using var scope = services.CreateScope();
-    var db = scope.ServiceProvider.GetRequiredService<ForgeDbContext>();
-
-    // Model counts by source
-    var modelsBySource = await db.Models
-        .GroupBy(m => m.Source)
-        .Select(g => new { Source = g.Key, Count = g.Count() })
-        .ToListAsync(ct);
-
-    long mmfCount = modelsBySource.FirstOrDefault(x => x.Source == Forgekeeper.Core.Enums.SourceType.Mmf)?.Count ?? 0;
-    long manualCount = modelsBySource.FirstOrDefault(x => x.Source == Forgekeeper.Core.Enums.SourceType.Manual)?.Count ?? 0;
-
-    var totalCreators = await db.Creators.CountAsync(ct);
-    var totalFiles = await db.Variants.CountAsync(ct);
-    var totalSizeBytes = await db.Models.SumAsync(m => m.TotalSizeBytes, ct);
-    var thumbnailCount = await db.Models.CountAsync(m => m.ThumbnailPath != null, ct);
-    var printedCount = await db.Models.CountAsync(m => m.PrintHistory != null && m.PrintHistory.Count > 0, ct);
+    // #112: never query the DB here. DB gauges come from a snapshot refreshed in the background.
+    var snap = metricsCache.Current ?? new Forgekeeper.Api.BackgroundServices.MetricsSnapshot();
+    long mmfCount = snap.MmfModels, manualCount = snap.ManualModels, totalCreators = snap.Creators,
+        totalFiles = snap.Files, totalSizeBytes = snap.LibrarySizeBytes, thumbnailCount = snap.Thumbnails,
+        printedCount = snap.Printed;
 
     // Known plugin slugs (all loaded plugins)
     var pluginSlugs = pluginHost.Plugins.Keys.ToList();
@@ -225,7 +215,7 @@ app.MapGet("/metrics", async (IServiceProvider services, PluginHostService plugi
     sb.AppendLine();
 
     // File hashing progress
-    var hashedFiles = await db.Variants.CountAsync(v => v.FileHash != null && v.FileHash != "sha256:missing", ct);
+    var hashedFiles = snap.HashedFiles;
     var unhashedFiles = totalFiles - hashedFiles;
     sb.AppendLine("# HELP forgekeeper_files_hashed_total Files with SHA-256 hash computed");
     sb.AppendLine("# TYPE forgekeeper_files_hashed_total gauge");
@@ -241,12 +231,8 @@ app.MapGet("/metrics", async (IServiceProvider services, PluginHostService plugi
     sb.AppendLine();
 
     // File issues
-    var issuesByType = await db.FileIssues
-        .Where(x => !x.Dismissed)
-        .GroupBy(x => x.IssueType)
-        .Select(g => new { Type = g.Key, Count = g.Count() })
-        .ToListAsync(ct);
-    var dismissedIssues = await db.FileIssues.CountAsync(x => x.Dismissed, ct);
+    var issuesByType = snap.IssuesByType.Select(kv => new { Type = kv.Key, Count = kv.Value }).ToList();
+    var dismissedIssues = snap.DismissedIssues;
 
     sb.AppendLine("# HELP forgekeeper_file_issues_total Active file issues by type");
     sb.AppendLine("# TYPE forgekeeper_file_issues_total gauge");
@@ -327,6 +313,17 @@ app.MapGet("/metrics", async (IServiceProvider services, PluginHostService plugi
         };
         sb.AppendLine($"forgekeeper_plugins_sdk_compatible{{slug=\"{slug}\"}} {val}");
     }
+    sb.AppendLine();
+
+    sb.AppendLine("# HELP forgekeeper_metrics_snapshot_age_seconds Age of cached DB gauges (-1 = not yet refreshed)");
+    sb.AppendLine("# TYPE forgekeeper_metrics_snapshot_age_seconds gauge");
+    sb.AppendLine($"forgekeeper_metrics_snapshot_age_seconds {(metricsCache.Current is null ? -1 : (DateTime.UtcNow - snap.RefreshedAtUtc).TotalSeconds):F0}");
+    sb.AppendLine("# HELP forgekeeper_metrics_snapshot_duration_seconds Duration of last DB gauge refresh");
+    sb.AppendLine("# TYPE forgekeeper_metrics_snapshot_duration_seconds gauge");
+    sb.AppendLine($"forgekeeper_metrics_snapshot_duration_seconds {snap.RefreshDurationSeconds.ToString("F3", System.Globalization.CultureInfo.InvariantCulture)}");
+    sb.AppendLine("# HELP forgekeeper_metrics_snapshot_failures_total Failed DB gauge refreshes since start");
+    sb.AppendLine("# TYPE forgekeeper_metrics_snapshot_failures_total counter");
+    sb.AppendLine($"forgekeeper_metrics_snapshot_failures_total {metricsCache.RefreshFailures}");
 
     return Results.Text(sb.ToString(), "text/plain; version=0.0.4; charset=utf-8");
 }).WithTags("Metrics").WithName("GetMetrics");
