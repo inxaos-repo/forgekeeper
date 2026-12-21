@@ -14,6 +14,7 @@ COPY src/Forgekeeper.PluginSdk/Forgekeeper.PluginSdk.csproj src/Forgekeeper.Plug
 COPY src/Forgekeeper.Api/Forgekeeper.Api.csproj src/Forgekeeper.Api/
 COPY tests/Forgekeeper.Tests/Forgekeeper.Tests.csproj tests/Forgekeeper.Tests/
 COPY plugins/Forgekeeper.Scraper.Mmf/Forgekeeper.Scraper.Mmf.csproj plugins/Forgekeeper.Scraper.Mmf/
+COPY plugins/Forgekeeper.Scraper.Gumroad/Forgekeeper.Scraper.Gumroad.csproj plugins/Forgekeeper.Scraper.Gumroad/
 
 # Restore full solution
 RUN dotnet restore
@@ -34,6 +35,10 @@ COPY plugins/ plugins/
 RUN if [ -f plugins/Forgekeeper.Scraper.Mmf/Forgekeeper.Scraper.Mmf.csproj ]; then \
       dotnet publish plugins/Forgekeeper.Scraper.Mmf/Forgekeeper.Scraper.Mmf.csproj \
         -c Release -o /app/plugins/Forgekeeper.Scraper.Mmf; \
+    fi
+RUN if [ -f plugins/Forgekeeper.Scraper.Gumroad/Forgekeeper.Scraper.Gumroad.csproj ]; then \
+      dotnet publish plugins/Forgekeeper.Scraper.Gumroad/Forgekeeper.Scraper.Gumroad.csproj \
+        -c Release -o /app/plugins/Forgekeeper.Scraper.Gumroad; \
     fi
 
 # --- Stage 3: Build Vue.js frontend ---

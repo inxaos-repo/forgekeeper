@@ -71,6 +71,7 @@ const sources = [
   { key: 'patreon', label: 'Patreon' },
   { key: 'cults3d', label: 'Cults3D' },
   { key: 'thingiverse', label: 'Thingiverse' },
+  { key: 'gumroad', label: 'Gumroad' },
   { key: 'manual', label: 'Manual' },
 ]
 

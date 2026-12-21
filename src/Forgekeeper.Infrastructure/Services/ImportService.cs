@@ -281,6 +281,8 @@ public class ImportService : IImportService
                 item.DetectedSource = SourceType.Cults3d;
             else if (nameLower.Contains("thingiverse"))
                 item.DetectedSource = SourceType.Thingiverse;
+            else if (nameLower.Contains("gumroad"))
+                item.DetectedSource = SourceType.Gumroad;
 
             if (item.DetectedSource != null)
                 item.ConfidenceScore += 0.2;

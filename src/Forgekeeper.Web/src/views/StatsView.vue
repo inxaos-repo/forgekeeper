@@ -24,6 +24,7 @@ const sourceColors = {
   patreon: 'bg-source-patreon',
   cults3d: 'bg-source-cults3d',
   thingiverse: 'bg-source-thingiverse',
+  gumroad: 'bg-pink-500',
   manual: 'bg-source-manual',
 }
 

@@ -7,5 +7,6 @@ public enum SourceType
     Patreon,
     Cults3d,
     Thingiverse,
-    Manual
+    Manual,
+    Gumroad
 }
