@@ -7,6 +7,15 @@ manual sources. The MyMiniFactory (MMF) plugin also downloads the user's purchas
 More detail: `docs/architecture.md`, `docs/mmf-plugin.md`, `docs/ops-runbook.md`, `docs/api-reference.md`,
 `docs/configuration.md`. Wiki: `reference/forgekeeper` and `plans/forgekeeper-mmf-modernization`.
 
+
+### Gumroad plugin (`plugins/Forgekeeper.Scraper.Gumroad`)
+
+- Buyer-library scraper; uses the `GUMROAD_SESSION` cookie (`remember_user_token`) against `gumroad.com/library` and `gumroad.com/d/<token>` (Inertia `data-page` JSON), files via `/r/<token>/product_files?product_file_ids[]=<id>` → signed CDN redirect. Gumroad's API/MCP is seller-only; don't use it for downloads.
+- Parsing lives in `GumroadParser` (pure, unit-tested in `GumroadScraperTests`). Redirects are followed manually so the cookie never goes to `files.gumroad.com`.
+- One model per purchase (`externalId` = purchase id) → `sources/gumroad/<creator>/<product>/`; `SourceType.Gumroad` + `GenericSourceAdapter("gumroad")`.
+- Defaults: `DRY_RUN=true`, `MAX_ITEMS=25`, `NEW_ONLY=true`, `DELAY_MS=2000`; zips extracted (kept unless `DELETE_ARCHIVES=true`); free-space guard `MIN_FREE_GB`.
+- See `plugins/Forgekeeper.Scraper.Gumroad/README.md`.
+
 ## Tech stack
 - **Backend:** C# / ASP.NET Core 9 Minimal APIs, EF Core 9, PostgreSQL 16 (CNPG in prod)
 - **Frontend:** Vue 3 (Composition API) + Vite + Tailwind v4, Three.js STL/OBJ viewer

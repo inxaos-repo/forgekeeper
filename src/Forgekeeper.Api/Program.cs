@@ -78,6 +78,8 @@ builder.Services.AddSingleton<ISourceAdapter>(
 builder.Services.AddSingleton<ISourceAdapter>(
     new GenericSourceAdapter(SourceType.Cults3d, "cults3d"));
 builder.Services.AddSingleton<ISourceAdapter>(
+    new GenericSourceAdapter(SourceType.Gumroad, "gumroad"));
+builder.Services.AddSingleton<ISourceAdapter>(
     new GenericSourceAdapter(SourceType.Thingiverse, "thingiverse"));
 builder.Services.AddSingleton<ISourceAdapter>(
     new GenericSourceAdapter(SourceType.Manual, "manual"));

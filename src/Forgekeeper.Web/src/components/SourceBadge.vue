@@ -16,6 +16,7 @@ const sourceConfig = {
   patreon:     { label: 'Patreon',     bg: 'bg-source-patreon/20',  text: 'text-source-patreon' },
   cults3d:     { label: 'Cults3D',     bg: 'bg-source-cults3d/20',  text: 'text-source-cults3d' },
   thingiverse: { label: 'Thingiverse', bg: 'bg-source-thingiverse/20', text: 'text-source-thingiverse' },
+  gumroad:     { label: 'Gumroad',     bg: 'bg-pink-500/20',        text: 'text-pink-400' },
   manual:      { label: 'Manual',      bg: 'bg-source-manual/20',   text: 'text-source-manual' },
 }
 

@@ -294,3 +294,7 @@ MIT
 ## Contributing
 
 Pull requests welcome. See [Contributing Guide](docs/contributing.md) and [SPEC.md](SPEC.md).
+
+## Gumroad plugin
+
+Syncs your Gumroad purchases (buyer library) into `sources/gumroad/`. See [plugins/Forgekeeper.Scraper.Gumroad/README.md](plugins/Forgekeeper.Scraper.Gumroad/README.md).
