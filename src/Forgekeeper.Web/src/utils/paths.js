@@ -1,6 +1,8 @@
 // Open-file / open-folder helpers for the model detail page.
 // The API returns windowsPath / windowsBasePath when Library__WindowsPathPrefix is set; otherwise we fall
 // back to the container path so "Copy" still gives something useful.
+// The Windows paths already have the characters Windows can't use replaced (Library__WindowsCharMap), so copy
+// them as they are.
 
 /** Path to copy for a variant (Windows if mapped, else the container path). */
 export function variantCopyPath(variant, model) {
@@ -13,7 +15,8 @@ export function variantCopyPath(variant, model) {
 /** Folder that contains a variant file (Windows if mapped). */
 export function variantFolderPath(variant, model) {
   const p = variantCopyPath(variant, model)
-  const i = Math.max(p.lastIndexOf('\\'), p.lastIndexOf('/'))
+  // In a container path a backslash is part of the name, not a separator.
+  const i = p.lastIndexOf(variant?.windowsPath ? '\\' : '/')
   return i > 0 ? p.slice(0, i) : (model?.windowsBasePath || model?.basePath || p)
 }
 

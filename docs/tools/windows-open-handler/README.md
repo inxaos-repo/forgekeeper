@@ -23,6 +23,9 @@ The installer copies `forgekeeper-open.ps1` to `%LOCALAPPDATA%\Forgekeeper\` and
 `HKCU\Software\Classes\forgekeeper-open`. The first time you click a button, Chrome asks to open
 "Forgekeeper Open". Tick "Always allow" to skip that prompt afterwards.
 
+The links already carry the names as Windows sees them (`Library__WindowsCharMap`, see `docs/configuration.md`), so the
+handler doesn't translate anything.
+
 ## Safety
 
 - It accepts only paths under the allowed prefixes, and it rejects `..`.

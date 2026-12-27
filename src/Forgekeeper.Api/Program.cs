@@ -135,6 +135,9 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 
 var app = builder.Build();
 
+if (LibraryPathSettings.From(app.Configuration).CharMapError is { } charMapError)
+    app.Logger.LogError("Library:WindowsCharMap is ignored: {Error}", charMapError);
+
 // Apply migrations on startup (skip for InMemory/testing)
 if (!app.Environment.IsEnvironment("Testing"))
 {
