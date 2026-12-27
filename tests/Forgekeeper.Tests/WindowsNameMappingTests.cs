@@ -14,7 +14,7 @@ public class WindowsNameMappingTests
     private const string Warlord = "/library/sources/mmf/Dungeon Classics/Vampire Warlord | PRESUPPORTED | Curse of the Vampire Lord";
 
     /// <summary>The value deployed in inxaos-flux, for Samba's catia:mappings and Library__WindowsCharMap.</summary>
-    internal const string Spec = "0x22:0xff02,0x2a:0xff0a,0x3a:0x2236,0x3c:0xff1c,0x3e:0xff1e,0x3f:0xff1f,0x5c:0xff3c,0x7c:0xa6";
+    internal const string Spec = "0x22:0xff02,0x2a:0xff0a,0x3a:0x2236,0x3c:0xff1c,0x3e:0xff1e,0x3f:0xfe56,0x5c:0xff3c,0x7c:0xa6";
 
     internal static WindowsCharMap Map(string spec = Spec)
     {
@@ -33,7 +33,7 @@ public class WindowsNameMappingTests
     [InlineData(":", "\u2236")]
     [InlineData("<", "\uff1c")]
     [InlineData(">", "\uff1e")]
-    [InlineData("?", "\uff1f")]
+    [InlineData("?", "\ufe56")]
     [InlineData("\\", "\uff3c")]
     [InlineData("|", "\u00a6")]
     public void Each_illegal_character_maps_and_maps_back(string onDisk, string onWindows)
