@@ -101,9 +101,12 @@ public class OpenFileEndpointTests : IClassFixture<OpenFileTestFactory>
         _client = factory.CreateClient();
     }
 
-    private async Task<(Guid modelId, Guid variantId)> Seed(string basePath, string filePath, string fileName)
+    private Task<(Guid modelId, Guid variantId)> Seed(string basePath, string filePath, string fileName)
+        => Seed(_factory, basePath, filePath, fileName);
+
+    internal static async Task<(Guid modelId, Guid variantId)> Seed(OpenFileTestFactory factory, string basePath, string filePath, string fileName)
     {
-        using var scope = _factory.Services.CreateScope();
+        using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ForgeDbContext>();
         var creator = new Creator { Id = Guid.NewGuid(), Name = $"C_{Guid.NewGuid():N}", Source = SourceType.Manual };
         var model = new Model3D

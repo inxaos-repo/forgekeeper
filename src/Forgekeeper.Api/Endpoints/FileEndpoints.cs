@@ -16,6 +16,9 @@ public static class FileEndpoints
             {
                 linuxRoot = lib.LinuxRoot,
                 windowsPathPrefix = lib.WindowsPathPrefix,
+                windowsCharMap = lib.CharMap?.Spec,
+                sambaShortNames = lib.ShortNames,
+                windowsCharMapError = lib.CharMapError,
                 configured = lib.WindowsPathPrefix != null,
                 explorerProtocolEnabled = lib.EnableExplorerProtocol,
                 protocolScheme = lib.EnableExplorerProtocol ? Forgekeeper.Core.Services.LibraryPathMapper.ProtocolScheme : null,
@@ -40,8 +43,9 @@ public static class FileEndpoints
                 "/data",
             };
 
-            // Default to first configured base path
-            var requestedPath = path ?? configuredPaths[0];
+            // Default to first configured base path. A copied Windows path is turned back into the real one;
+            // it still goes through the allowlist check below.
+            var requestedPath = LibraryPathSettings.From(config).ToLinux(path) ?? path ?? configuredPaths[0];
 
             // Resolve the canonical (fully-expanded, symlink-resolved) path to prevent traversal
             string browsePath;

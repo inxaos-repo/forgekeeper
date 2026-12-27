@@ -19,6 +19,18 @@ test('falls back to container paths', () => {
   assert.equal(modelFolderPath({ basePath: '/x', windowsBasePath: 'W:\\x' }), 'W:\\x')
 })
 
+test('copies mapped names and short names unchanged', () => {
+  const dir = `${unc}\\Vampire Warlord \u00a6 PRESUPPORTED \u00a6 Curse of the Vampire Lord\\UWJAGP~Y`
+  const v = { windowsPath: `${dir}\\body.stl`, absolutePath: '/library/Vampire Warlord | PRESUPPORTED/x' }
+  assert.equal(variantCopyPath(v, {}), `${dir}\\body.stl`)
+  assert.equal(variantFolderPath(v, {}), dir)
+  assert.equal(modelFolderPath({ windowsBasePath: dir, basePath: '/library/x' }), dir)
+})
+
+test('a backslash in a container path is part of the name', () => {
+  assert.equal(variantFolderPath({ filePath: 'a\\b.stl' }, { basePath: '/library/M' }), '/library/M')
+})
+
 test('browser-viewable types', () => {
   assert.ok(isBrowserViewable('guide.PDF'))
   assert.ok(!isBrowserViewable('part.stl'))

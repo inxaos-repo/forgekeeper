@@ -241,10 +241,38 @@ container library root to the Windows share:
 |---|---|---|---|
 | `Library:WindowsPathPrefix` | `Library__WindowsPathPrefix` | unset | e.g. `\\samba.k8s.inxaos.com\warehousepool\3d printing` (or `W:\3d printing` if mapped) |
 | `Library:LinuxRoot` | `Library__LinuxRoot` | first `Storage:BasePaths` | Container path that the prefix replaces (`/library` in k8s) |
+| `Library:WindowsCharMap` | `Library__WindowsCharMap` | unset | Replaces characters Windows doesn't allow in names. Must equal Samba's `catia:mappings` (below) |
+| `Library:SambaShortNames` | `Library__SambaShortNames` | `false` | Uses Samba's short name for names Windows still can't open (below) |
 | `Library:EnableExplorerProtocol` | `Library__EnableExplorerProtocol` | `false` | Unsupported. Shows the `forgekeeper-open://` Explorer buttons and `file://` link. Leave off. |
 
 In the inxaos cluster, `/library` is NFS `192.168.4.10:/warehousepool/3d printing`. The `samba` deployment
 (LB `192.168.2.178`, `samba.k8s.inxaos.com`) serves the same tree as share `warehousepool`, and arrakis has it mapped as `W:`.
+
+### Names Windows can't open
+
+Names on disk can contain characters Windows doesn't allow (`| : * ? " < > \`). Without a mapping, Samba shows those
+as short codes such as `V22JNZ~M`, so a path with the real name doesn't open. Give Samba and Forgekeeper **the same value**:
+
+```
+# smb.conf, [global] (needs "catia" in vfs objects)
+catia:mappings = 0x22:0xff02,0x2a:0xff0a,0x3a:0x2236,0x3c:0xff1c,0x3e:0xff1e,0x3f:0xff1f,0x5c:0xff3c,0x7c:0xa6
+# Forgekeeper
+Library__WindowsCharMap=0x22:0xff02,0x2a:0xff0a,0x3a:0x2236,0x3c:0xff1c,0x3e:0xff1e,0x3f:0xff1f,0x5c:0xff3c,0x7c:0xa6
+Library__SambaShortNames=true
+```
+
+| On disk | `"` | `*` | `:` | `<` | `>` | `?` | `\` | `\|` |
+|---|---|---|---|---|---|---|---|---|
+| In Windows | ＂ | ＊ | ∶ | ＜ | ＞ | ？ | ＼ | ¦ |
+
+- Nothing on disk is renamed, and `basePath`, `absolutePath`, scans and downloads keep the real names. Only the Windows paths change.
+- **Pick characters that no existing name uses.** Samba turns the lookalike back into the original on every open, so a
+  file that really has that character in its name stops opening over SMB.
+- A bad value is ignored as a whole and logged as an error at startup; `GET /api/v1/files/path-mapping` shows it too.
+- A mapping can't fix a name that ends in a space or a dot, or a reserved name such as `CON`. Samba keeps showing those as
+  short codes. With `Library__SambaShortNames=true`, the copied path has the same code (`Unsupported ` becomes `UWJAGP~Y`), so
+  it opens. This needs Samba's defaults, `mangling method = hash2` and `mangle prefix = 1`.
+- `GET /api/v1/files/browse` also accepts a copied Windows path and turns it back into the real one.
 
 How the buttons behave:
 - **Open** (PDF and images only): `GET /api/v1/variants/{id}/download?inline=true` opens in a new tab.
